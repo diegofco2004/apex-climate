@@ -21,7 +21,7 @@ export default function MobileMenu() {
         aria-expanded={open}
         aria-controls="mobile-menu"
         onClick={() => setOpen(!open)}
-        className="btn px-2 text-base underline underline-offset-4"
+        className="btn px-2 text-base text-link"
       >
         Menu
       </button>

@@ -15,6 +15,20 @@
   --font-mono: var(--font-code);
 }
 
+/* Motion tokens. Entrances use ease-out, exits use ease-in and are shorter. */
+@theme static {
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+:root {
+  --duration-micro: 160ms;
+  --duration-panel: 280ms;
+  --duration-step: 340ms;
+  --duration-reveal: 480ms;
+  --duration-exit: 180ms;
+}
+
 @layer base {
   html {
     /* Keeps anchored sections clear of the sticky navbar. */
@@ -44,6 +58,20 @@
     cursor: pointer;
   }
 
+  /* Tailwind applies hover styles only on devices that hover, so touch relies on the pressed state. */
+  a,
+  button,
+  summary,
+  label,
+  .field {
+    transition: var(--duration-micro) var(--ease-out);
+    transition-property: color, background-color, border-color, opacity, translate;
+  }
+
+  :is(a, button, summary):not([aria-disabled="true"]):active {
+    translate: 0 1px;
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-teal);
     outline-offset: 2px;
@@ -61,20 +89,24 @@
 }
 
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center rounded-md px-5 py-2.5 text-center font-bold transition-colors aria-disabled:opacity-60;
+  @apply inline-flex min-h-11 items-center justify-center rounded-md px-5 py-2.5 text-center font-bold aria-disabled:opacity-60;
 }
 
 @utility btn-primary {
-  @apply btn bg-rust text-white hover:bg-rust-dark;
+  @apply btn bg-rust text-white hover:bg-rust-dark active:bg-rust-dark;
 }
 
 @utility btn-secondary {
-  @apply btn border-2 border-navy text-navy hover:bg-navy hover:text-white;
+  @apply btn border-2 border-navy text-navy hover:bg-navy hover:text-white active:bg-navy active:text-white;
+}
+
+@utility text-link {
+  @apply underline underline-offset-4 hover:decoration-2 active:decoration-2;
 }
 
 @layer components {
   .field {
-    @apply block min-h-11 w-full rounded-md border border-slate bg-white px-3 py-2 text-navy aria-invalid:border-2 aria-invalid:border-rust;
+    @apply block min-h-11 w-full rounded-md border border-slate bg-white px-3 py-2 text-navy hover:border-navy aria-invalid:border-2 aria-invalid:border-rust;
   }
 
   .section {
@@ -85,16 +117,461 @@
     @apply text-3xl font-extrabold tracking-tight sm:text-4xl;
   }
 
-  .drawer[open] {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: drawer-in 180ms ease-out;
+}
+
+/* Motion. Everything below only describes how to get to a final state that is already styled above
+   or in the markup, so skipping it (reduced motion, no JavaScript, older browsers) loses nothing. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Hero: air crosses the ducts, leaves through the vents, and the fan winds down. The last part
+     ends 4.3 s after load. Both dashes of a stream travel the duct plus the trail's length, so
+     their front edges stay together. */
+  .air {
+    --air: 50px;
+    --air-travel: 400px;
+    stroke-dasharray: var(--air) 600px;
+    animation: air-flow 2.4s linear var(--house-delay, 400ms) backwards;
+  }
+
+  .air-trail {
+    --air: 120px;
+  }
+
+  .air-lower {
+    --air-travel: 314px;
+    animation-duration: 1.88s;
+  }
+
+  .puff {
+    animation: puff 1.1s var(--ease-out) calc(var(--house-delay, 400ms) + 1.65s);
+  }
+
+  .puff-lower {
+    animation-delay: calc(var(--house-delay, 400ms) + 1.15s);
+  }
+
+  .puff:nth-child(2) {
+    animation-duration: 1.4s;
+  }
+
+  .puff:nth-child(3) {
+    animation-duration: 1.65s;
+  }
+
+  .fan {
+    transform-origin: 456px 316px;
+    animation: fan-spin 3.9s var(--house-delay, 400ms);
+  }
+
+  .house-replay {
+    --house-delay: 0ms;
+  }
+
+  /* Sections: set by Reveal.js. */
+  [data-reveal="hidden"] {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+
+  [data-reveal="shown"] {
+    transition:
+      opacity var(--duration-reveal) var(--ease-out) var(--reveal-delay, 0ms),
+      transform var(--duration-reveal) var(--ease-out) var(--reveal-delay, 0ms);
+  }
+
+  /* Service cards: one lift and one icon motion per hover or keyboard focus. */
+  .service-card {
+    transition:
+      transform var(--duration-micro) var(--ease-out),
+      background-color var(--duration-micro) var(--ease-out),
+      box-shadow var(--duration-micro) var(--ease-out);
+  }
+
+  .service:has(:focus-visible) {
+    .service-card {
+      transform: translateY(-0.25rem);
     }
+
+    svg {
+      animation: var(--icon-motion) 600ms var(--ease-out);
+    }
+  }
+
+  @media (hover: hover) {
+    .service:hover {
+      .service-card {
+        transform: translateY(-0.25rem);
+      }
+
+      svg {
+        animation: var(--icon-motion) 600ms var(--ease-out);
+      }
+    }
+  }
+
+  .icon-snowflake {
+    --icon-motion: icon-turn;
+  }
+
+  .icon-flame {
+    --icon-motion: icon-flicker;
+    transform-origin: bottom;
+  }
+
+  .icon-unit {
+    --icon-motion: icon-drop;
+  }
+
+  .icon-wrench {
+    --icon-motion: icon-tighten;
+  }
+
+  .icon-duct {
+    --icon-motion: icon-draw;
+    stroke-dasharray: 100;
+  }
+
+  .icon-leaf {
+    --icon-motion: icon-sway;
+    transform-origin: bottom left;
+  }
+
+  /* Estimator: marks the moment the price stops counting. */
+  .price-settle {
+    animation: price-settle 360ms var(--ease-out);
+  }
+
+  /* Quote form. */
+  .step-forward {
+    --step-from: 3rem;
+    animation: step-in var(--duration-step) var(--ease-out);
+  }
+
+  .step-back {
+    --step-from: -3rem;
+    animation: step-in var(--duration-step) var(--ease-out);
+  }
+
+  .step-bar {
+    transition: scale var(--duration-step) var(--ease-out);
+  }
+
+  .swap-in {
+    transition: opacity var(--duration-micro) var(--ease-out);
+  }
+
+  /* "Behind the form": text is written at once, and useStageSequence.js lights one stage every
+     350 ms. Within a stage the line fills, then the dot pops in, then the badge appears. */
+  .stage-line {
+    transform-origin: top;
+  }
+
+  .stage-line[data-lit="false"] {
+    transform: scaleY(0);
+  }
+
+  [data-lit="false"] :is(.stage-dot, .stage-badge) {
+    opacity: 0;
+  }
+
+  .stage-line[data-lit="true"] {
+    animation: stage-line-in 160ms linear;
+  }
+
+  [data-lit="true"] .stage-dot {
+    animation: stage-dot-in 160ms var(--ease-out) var(--dot-delay, 140ms) backwards;
+  }
+
+  [data-lit="true"] .stage-badge {
+    animation: stage-badge-in 120ms var(--ease-out) calc(var(--dot-delay, 140ms) + 110ms) backwards;
+  }
+
+  .dot-first {
+    --dot-delay: 0ms;
+  }
+
+  /* FAQ. Browsers that can't animate to an automatic height open the answer right away. */
+  .faq-bar {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .faq {
+      interpolate-size: allow-keywords;
+    }
+
+    .faq::details-content {
+      height: 0;
+      opacity: 0;
+      overflow: clip;
+      transition:
+        height var(--duration-exit) var(--ease-in),
+        opacity var(--duration-exit) var(--ease-in),
+        content-visibility var(--duration-exit) allow-discrete;
+    }
+
+    .faq[open]::details-content {
+      height: auto;
+      opacity: 1;
+      transition-duration: var(--duration-panel);
+      transition-timing-function: var(--ease-out);
+    }
+  }
+
+  /* Inspector and chat. The first rule of each pair is the closed state. */
+  .drawer,
+  .drawer::backdrop,
+  .chat-panel {
+    opacity: 0;
+    transition:
+      opacity var(--duration-exit) var(--ease-in),
+      transform var(--duration-exit) var(--ease-in),
+      overlay var(--duration-exit) allow-discrete,
+      display var(--duration-exit) allow-discrete;
+  }
+
+  .drawer {
+    transform: translateX(3rem);
+  }
+
+  .chat-panel {
+    transform: translateY(1rem);
+  }
+
+  .drawer:not([open]),
+  .chat-panel[hidden] {
+    pointer-events: none;
+  }
+
+  .drawer[open],
+  .drawer[open]::backdrop,
+  .chat-panel:not([hidden]) {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--duration-panel);
+    transition-timing-function: var(--ease-out);
+  }
+
+  @starting-style {
+    .drawer[open],
+    .drawer[open]::backdrop,
+    .chat-panel:not([hidden]) {
+      opacity: 0;
+    }
+
+    .drawer[open] {
+      transform: translateX(3rem);
+    }
+
+    .chat-panel:not([hidden]) {
+      transform: translateY(1rem);
+    }
+  }
+
+  /* The only loop on the site. It lasts exactly as long as the reply is pending. */
+  .typing > span {
+    animation: typing 1.2s ease-in-out infinite;
+  }
+
+  .typing > :nth-child(2) {
+    animation-delay: 150ms;
+  }
+
+  .typing > :nth-child(3) {
+    animation-delay: 300ms;
   }
 }
 
-@keyframes drawer-in {
+/* This air is only ever seen moving, so at rest it isn't drawn. */
+.air,
+.puff {
+  opacity: 0;
+}
+
+.service:has(:focus-visible) .service-card {
+  z-index: 1;
+  background-color: #fff;
+  box-shadow: 0 6px 16px rgb(20 38 61 / 0.18);
+}
+
+@media (hover: hover) {
+  .service:hover .service-card {
+    z-index: 1;
+    background-color: #fff;
+    box-shadow: 0 6px 16px rgb(20 38 61 / 0.18);
+  }
+}
+
+.service:has(a:active) .service-card {
+  background-color: var(--color-sand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes air-flow {
   from {
-    transform: translateX(2rem);
+    stroke-dashoffset: var(--air);
     opacity: 0;
+  }
+
+  2%,
+  98% {
+    opacity: 1;
+  }
+
+  to {
+    stroke-dashoffset: calc(var(--air) - var(--air-travel));
+    opacity: 0;
+  }
+}
+
+@keyframes puff {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  25%,
+  55% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* The second curve starts at the first one's speed. Both stops look like the resting fan. */
+@keyframes fan-spin {
+  from {
+    animation-timing-function: linear;
+  }
+
+  70% {
+    transform: rotate(1080deg);
+    animation-timing-function: cubic-bezier(0.33, 0.57, 0.6, 1);
+  }
+
+  to {
+    transform: rotate(1350deg);
+  }
+}
+
+@keyframes icon-turn {
+  to {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes icon-flicker {
+  20% {
+    transform: scaleY(1.18) skewX(-5deg);
+  }
+
+  45% {
+    transform: scaleY(0.9) skewX(5deg);
+  }
+
+  70% {
+    transform: scaleY(1.1) skewX(-3deg);
+  }
+}
+
+@keyframes icon-drop {
+  from {
+    transform: translateY(-9px);
+  }
+
+  55% {
+    transform: translateY(0);
+  }
+
+  75% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes icon-tighten {
+  30% {
+    transform: rotate(-28deg);
+  }
+
+  70% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes icon-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes icon-sway {
+  30% {
+    transform: rotate(-14deg);
+  }
+
+  65% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes price-settle {
+  35% {
+    color: #fff;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-from));
+  }
+}
+
+@keyframes stage-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes stage-badge-in {
+  from {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+}
+
+@keyframes stage-line-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+
+  30% {
+    opacity: 0.2;
   }
 }

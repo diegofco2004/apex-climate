@@ -7,6 +7,9 @@ import Inspector from "./Inspector";
 
 export const LAST_STEP = 3;
 
+// Tells the "Behind the form" panel when a new lead starts, so it can play from the beginning.
+let leadCount = 0;
+
 const EMPTY_VALUES = {
   serviceType: "ac_repair",
   urgency: "soon",
@@ -37,19 +40,38 @@ export function useLead() {
 }
 
 async function postLead(values) {
+  // Stays undefined if the server never answers.
+  let httpStatus;
   try {
     const response = await fetch("/api/leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
     });
-    return { ok: response.ok, ...(await response.json()) };
+    httpStatus = response.status;
+    return { ok: response.ok, httpStatus, ...(await response.json()) };
   } catch {
     return {
       ok: false,
+      httpStatus,
       error: "We couldn't reach the server. Check your connection and try again.",
     };
   }
+}
+
+// Brings "Behind the form" to the top of the screen. It scrolls smoothly unless the user prefers
+// reduced motion, because CSS sets the scroll behavior.
+function showPipeline() {
+  document.getElementById("pipeline-title").scrollIntoView();
+}
+
+// Calls back on the user's first scroll, tap or key press. Returns a function that stops listening.
+function onNextInput(callback) {
+  const controller = new AbortController();
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+    window.addEventListener(type, callback, { passive: true, signal: controller.signal });
+  }
+  return () => controller.abort();
 }
 
 /** Shares the quote form's state with the estimator, service links and sample button. */
@@ -58,8 +80,11 @@ export default function LeadProvider({ children }) {
   const [step, setStep] = useState(1);
   const [fieldErrors, setFieldErrors] = useState({});
   const [sending, setSending] = useState(false);
-  // The last API response: { ok, error?, lead?, delivery?, fieldErrors? }
+  // The last form response: { ok, httpStatus?, error?, lead?, delivery?, fieldErrors?, isSample }
   const [result, setResult] = useState(null);
+  // The last lead sent from anywhere, for the "Behind the form" panel. See lib/pipeline.js.
+  const [activity, setActivity] = useState(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const inspectorRef = useRef(null);
 
   function updateValue(field, value) {
@@ -67,19 +92,35 @@ export default function LeadProvider({ children }) {
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  function openInspector() {
-    inspectorRef.current.showModal();
+  function openInspector(leadId) {
+    const dialog = inspectorRef.current;
+    if (!dialog.open) dialog.showModal();
+    if (!leadId) return;
+    const entry = document.getElementById(`lead-${leadId}`);
+    if (!entry) return;
+    entry.querySelector("details").open = true;
+    // The newest entry is already in view, right under the introduction.
+    if (entry.previousElementSibling) entry.scrollIntoView();
   }
 
-  async function submitLead(leadValues) {
+  // The chat sends its lead as part of a reply, so there is only a finished delivery to show.
+  function recordChatDelivery(delivery) {
+    addEntry(delivery);
+    setActivity({ id: ++leadCount, phase: "done", response: { delivery } });
+  }
+
+  async function submitLead(leadValues, { isSample = false } = {}) {
+    const id = ++leadCount;
     setSending(true);
     setResult(null);
-    const response = await postLead(leadValues);
+    setActivity({ id, phase: "sending" });
+    const response = { ...(await postLead(leadValues)), isSample };
     if (response.delivery) addEntry(response.delivery);
-    // Render now, so the confirmation takes focus before the Inspector can open on top of it.
+    // Render now, so callers can move focus or scroll to the result.
     flushSync(() => {
       setFieldErrors(response.fieldErrors ?? {});
       setResult(response);
+      setActivity({ id, phase: "done", response });
       setSending(false);
     });
     return response;
@@ -87,18 +128,30 @@ export default function LeadProvider({ children }) {
 
   async function sendSampleLead() {
     if (sending) return;
-    setValues(SAMPLE_VALUES);
-    setStep(LAST_STEP);
-    const response = await submitLead(SAMPLE_VALUES);
-    // Without a delivery there is nothing to inspect, so show the form's error instead.
-    if (response.delivery) openInspector();
-    else document.getElementById("quote").scrollIntoView();
+    let request;
+    flushSync(() => {
+      setChatOpen(false);
+      setValues(SAMPLE_VALUES);
+      setStep(LAST_STEP);
+      request = submitLead(SAMPLE_VALUES, { isSample: true });
+    });
+    document.getElementById("pipeline-title").focus({ preventScroll: true });
+    showPipeline();
+
+    // The form above the panel changes height with the result, so line the panel up again unless
+    // the user has moved on.
+    let movedOn = false;
+    const stopListening = onNextInput(() => (movedOn = true));
+    await request;
+    stopListening();
+    if (!movedOn) showPipeline();
   }
 
   function resetForm() {
     setValues(EMPTY_VALUES);
     setFieldErrors({});
     setResult(null);
+    setActivity(null);
     setStep(1);
   }
 
@@ -110,6 +163,10 @@ export default function LeadProvider({ children }) {
         fieldErrors,
         sending,
         result,
+        activity,
+        chatOpen,
+        setChatOpen,
+        recordChatDelivery,
         setStep,
         setFieldErrors,
         updateValue,

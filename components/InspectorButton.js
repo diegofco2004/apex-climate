@@ -2,11 +2,12 @@
 
 import { useLead } from "./LeadProvider";
 
-export default function InspectorButton({ className, children }) {
+/** Opens the Inspector, on one lead's entry if leadId is given. */
+export default function InspectorButton({ leadId, className, children }) {
   const { openInspector } = useLead();
 
   return (
-    <button type="button" onClick={openInspector} className={className}>
+    <button type="button" onClick={() => openInspector(leadId)} className={className}>
       {children}
     </button>
   );

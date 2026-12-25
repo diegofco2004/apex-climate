@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { MAX_USER_CHARS } from "@/lib/agent-conversation";
-import { addEntry } from "@/lib/inspector-store";
 import { labelFor, SERVICES } from "@/lib/site";
 import DeliveryBadge from "./DeliveryBadge";
 import InspectorButton from "./InspectorButton";
+import { useLead } from "./LeadProvider";
 
 const STARTERS = [
   { text: "My AC is blowing warm air", lang: "en" },
@@ -32,7 +33,7 @@ async function postChat(messages) {
 }
 
 export default function ChatWidget() {
-  const [open, setOpen] = useState(false);
+  const { chatOpen: open, setChatOpen: setOpen, recordChatDelivery } = useLead();
   // Each message is { role, text }, plus safety ("en" or "es"), lead and delivery on some replies.
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
@@ -73,7 +74,8 @@ export default function ChatWidget() {
   }
 
   function close() {
-    setOpen(false);
+    // Phones hide the launcher while the chat is open, so show it before focusing it.
+    flushSync(() => setOpen(false));
     launcherRef.current.focus();
   }
 
@@ -81,7 +83,7 @@ export default function ChatWidget() {
     setError(null);
     setSending(true);
     const { reply, error: failure, safety, lead, delivery } = await postChat(history);
-    if (delivery) addEntry(delivery);
+    if (delivery) recordChatDelivery(delivery);
     if (reply) setMessages([...history, { role: "model", text: reply, safety, lead, delivery }]);
     else setError(failure);
     setSending(false);
@@ -116,7 +118,7 @@ export default function ChatWidget() {
         aria-expanded={open}
         aria-controls="chat-panel"
         onClick={() => (open ? close() : setOpen(true))}
-        className={`on-dark btn border-2 border-paper bg-navy text-base text-white shadow-lg hover:bg-teal ${open ? "max-sm:invisible" : ""}`}
+        className={`on-dark btn border-2 border-paper bg-navy text-base text-white shadow-lg hover:bg-teal ${open ? "max-sm:invisible [@media(max-height:40rem)]:invisible" : ""}`}
       >
         {open ? "Close chat" : "Ask the AI assistant"}
       </button>
@@ -127,7 +129,9 @@ export default function ChatWidget() {
         aria-labelledby="chat-title"
         hidden={!open}
         onKeyDown={(event) => event.key === "Escape" && close()}
-        className="fixed inset-x-2 bottom-2 top-16 flex flex-col rounded-lg border-2 border-navy bg-paper shadow-2xl [&[hidden]]:hidden sm:inset-x-auto sm:bottom-24 sm:right-6 sm:top-auto sm:h-[min(38rem,calc(100dvh-8rem))] sm:w-96"
+        // From the sm breakpoint up, the height leaves room for the top bar, which wraps below lg.
+        // On short windows the panel takes the launcher's place, so the conversation keeps its space.
+        className="chat-panel fixed inset-x-2 bottom-2 top-16 flex flex-col rounded-lg border-2 border-navy bg-paper shadow-2xl [--chat-bottom:6rem] [--top-bar:6.5rem] [&[hidden]]:hidden sm:inset-x-auto sm:bottom-(--chat-bottom) sm:right-6 sm:top-auto sm:h-[min(38rem,calc(100dvh-var(--chat-bottom)-var(--top-bar)))] sm:w-96 lg:[--top-bar:4rem] [@media(max-height:40rem)]:[--chat-bottom:1rem]"
       >
         <div className="on-dark rounded-t-md bg-navy px-4 py-3 text-paper">
           <div className="flex items-center justify-between gap-3">
@@ -140,7 +144,7 @@ export default function ChatWidget() {
                   type="button"
                   aria-disabled={sending}
                   onClick={startOver}
-                  className="min-h-9 underline underline-offset-4 hover:text-amber"
+                  className="min-h-9 text-link hover:text-amber"
                 >
                   New chat
                 </button>
@@ -148,15 +152,15 @@ export default function ChatWidget() {
               <button
                 type="button"
                 onClick={close}
-                className="min-h-9 underline underline-offset-4 hover:text-amber"
+                className="min-h-9 text-link hover:text-amber"
               >
                 Close
               </button>
             </div>
           </div>
           <p className="mt-1 text-sm leading-snug">
-            AI demo for adults 18+. Google may review and use messages to improve its products, so
-            don&apos;t enter real personal data.
+            AI demo for adults 18+, powered by Google Gemini. Google may review and use messages to
+            improve its products, so don&apos;t enter real personal data.
           </p>
         </div>
 
@@ -173,7 +177,16 @@ export default function ChatWidget() {
             {messages.map((message, index) => (
               <Message key={index} message={message} />
             ))}
-            {sending && <p className="text-slate">Writing a reply...</p>}
+            {sending && (
+              <p className="text-slate">
+                Writing a reply
+                <span aria-hidden="true" className="typing">
+                  <span>.</span>
+                  <span>.</span>
+                  <span>.</span>
+                </span>
+              </p>
+            )}
             {error && (
               <div className="rounded-md border-2 border-rust bg-white p-3">
                 <p className="font-semibold">{error}</p>
@@ -181,14 +194,14 @@ export default function ChatWidget() {
                   <a
                     href="#quote"
                     onClick={() => setOpen(false)}
-                    className="py-1 font-bold text-rust underline underline-offset-4"
+                    className="py-1 font-bold text-rust text-link hover:text-rust-dark"
                   >
                     Go to the quote form
                   </a>
                   <button
                     type="button"
                     onClick={retry}
-                    className="py-1 font-bold underline underline-offset-4"
+                    className="py-1 font-bold text-link"
                   >
                     Try again
                   </button>
@@ -206,7 +219,7 @@ export default function ChatWidget() {
                   type="button"
                   lang={lang}
                   onClick={() => send(text)}
-                  className="min-h-9 rounded-md border border-slate bg-white px-3 py-1 text-left text-base hover:border-navy hover:bg-sand"
+                  className="min-h-9 rounded-md border border-slate bg-white px-3 py-1 text-left text-base hover:border-navy hover:bg-sand active:bg-line"
                 >
                   {text}
                 </button>
@@ -277,7 +290,10 @@ function Message({ message }) {
           <p className="mt-1 font-semibold">
             {labelFor(SERVICES, lead.serviceType)}, ZIP {lead.zipCode}
           </p>
-          <InspectorButton className="mt-1 py-1 font-bold text-rust underline underline-offset-4">
+          <InspectorButton
+            leadId={lead.id}
+            className="mt-1 py-1 font-bold text-rust text-link hover:text-rust-dark"
+          >
             View payload
           </InspectorButton>
         </div>

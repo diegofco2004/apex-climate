@@ -26,7 +26,7 @@ function Entry({ delivery, defaultOpen }) {
   ];
 
   return (
-    <li className="border-b border-line py-5">
+    <li id={`lead-${payload.id}`} className="scroll-mt-20 border-b border-line py-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-bold">
           <time dateTime={payload.createdAt}>
@@ -102,7 +102,7 @@ export default function Inspector({ ref }) {
             <button
               type="button"
               onClick={clearEntries}
-              className="mt-5 self-start py-2 text-base font-bold underline underline-offset-4"
+              className="mt-5 self-start py-2 text-base font-bold text-link"
             >
               Clear log
             </button>
