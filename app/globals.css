@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: #f8f4ea;
+  --color-sand: #ebe3d1;
+  --color-line: #cfc4ac;
+  --color-navy: #14263d;
+  --color-slate: #4a5868;
+  --color-rust: #b3411a;
+  --color-rust-dark: #8f3213;
+  --color-amber: #f2b441;
+  --color-teal: #2b6673;
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-mono: var(--font-code);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    /* Keeps anchored sections clear of the sticky navbar. */
+    scroll-padding-top: 5.5rem;
+    /* Keeps the page from shifting when the open Inspector hides the scrollbar. */
+    scrollbar-gutter: stable;
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-navy);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-amber);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center rounded-md px-5 py-2.5 text-center font-bold transition-colors aria-disabled:opacity-60;
+}
+
+@utility btn-primary {
+  @apply btn bg-rust text-white hover:bg-rust-dark;
+}
+
+@utility btn-secondary {
+  @apply btn border-2 border-navy text-navy hover:bg-navy hover:text-white;
+}
+
+@layer components {
+  .field {
+    @apply block min-h-11 w-full rounded-md border border-slate bg-white px-3 py-2 text-navy aria-invalid:border-2 aria-invalid:border-rust;
+  }
+
+  .section {
+    @apply mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24;
+  }
+
+  .section-title {
+    @apply text-3xl font-extrabold tracking-tight sm:text-4xl;
+  }
+
+  .drawer[open] {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: drawer-in 180ms ease-out;
+    }
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(2rem);
+    opacity: 0;
+  }
 }
