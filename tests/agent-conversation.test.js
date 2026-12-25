@@ -9,7 +9,7 @@ import {
   parseMessages,
   questionForErrors,
   recapLead,
-  wasRecapped,
+  wasConfirmed,
 } from "../lib/agent-conversation.js";
 import { validateLead } from "../lib/lead-validation.js";
 
@@ -25,6 +25,17 @@ test("detects gas smells and CO alarms in English and Spanish", () => {
     "My detector says CO is high",
     "The basement smells like rotten eggs",
     "I don't smell gas anymore",
+    "My furnace is leaking gas",
+    "The gas is leaking",
+    "There's a leak in my gas line",
+    "I can smell propane",
+    "My carbon monoxide sensor is going off",
+    "The CO monitor is beeping",
+    "Carbon monoxide levels are high",
+    "I think we have carbon monoxide poisoning",
+    "CO is leaking from my furnace",
+    "Can you replace my CO detector? It keeps beeping",
+    "Can you install a CO detector? My old carbon monoxide alarm woke us up",
   ];
   const spanish = [
     "Huele a gas en la cocina",
@@ -32,6 +43,13 @@ test("detects gas smells and CO alarms in English and Spanish", () => {
     "Creo que hay una fuga de gas",
     "Suena la alarma de monóxido de carbono",
     "El detector de CO está sonando",
+    "Hay un escape de gas",
+    "Tengo una fuga del gas",
+    "Se escapa el gas",
+    "El gas se está fugando",
+    "Hay fuga de monóxido",
+    "El sensor de monóxido está pitando",
+    "¿Pueden cambiar mi detector de monóxido? No deja de sonar",
   ];
   for (const text of english) assert.equal(detectDanger(text), "en", text);
   for (const text of spanish) assert.equal(detectDanger(text), "es", text);
@@ -46,6 +64,22 @@ test("ignores ordinary HVAC messages and clear denials", () => {
     "Tiene una fuga de gas refrigerante",
     "Mi aire acondicionado no enfría",
     "The vents smell musty",
+    "I have a gas furnace",
+    "My gas bill is high",
+    "Can you install a carbon monoxide detector?",
+    "Do you sell CO detectors?",
+    "I need a detector for carbon monoxide",
+    "Do you check for carbon monoxide leaks?",
+    "Water is leaking from my gas furnace",
+    "My AC is leaking refrigerant gas",
+    "I live in Denver, CO and my bill is high",
+    "Tengo una calefacción de gas",
+    "Mi factura de gas es muy alta",
+    "¿Pueden instalar un detector de monóxido de carbono?",
+    "Quiero comprar una alarma de monóxido",
+    "¿Venden detectores de CO?",
+    "¿Revisan si hay fugas de monóxido?",
+    "Hay una fuga de agua en el calentador de gas",
   ];
   for (const text of safe) assert.equal(detectDanger(text), null, text);
 });
@@ -77,28 +111,66 @@ test("asks about the first problem in the chat language", () => {
   assert.match(questionForErrors(errors, "es"), /código postal/);
 });
 
-test("requires the user to have seen their details before a submission", () => {
-  const input = {
-    name: "José Muñoz",
-    phone: "512-555-0123",
-    zipCode: "78704",
-    serviceType: "ac_repair",
-    urgency: "soon",
-    homeSize: "medium",
-    preferredLanguage: "es",
-  };
-  const { lead } = validateLead(input);
+const LEAD_INPUT = {
+  name: "José Muñoz",
+  phone: "512-555-0123",
+  zipCode: "78704",
+  serviceType: "ac_repair",
+  urgency: "soon",
+  homeSize: "medium",
+};
+const model = (text) => ({ role: "model", text });
+
+for (const preferredLanguage of ["en", "es"]) {
+  const { lead } = validateLead({ ...LEAD_INPUT, preferredLanguage });
   const recap = recapLead(lead);
-  assert.match(recap, /José Muñoz[^]*78704[^]*esta semana[^]*\$220 a \$780/);
-
-  const after = (text) => [user("Hola"), { role: "model", text }, user("Sí")];
-  assert.equal(wasRecapped(after(recap), lead), true);
-  assert.equal(wasRecapped(after("¿Me da su correo?"), lead), false);
-  assert.equal(wasRecapped(after(recap), { ...lead, zipCode: "78705" }), false);
-  assert.equal(wasRecapped([user("Send it now")], lead), false);
-
   const failure = deliveryReply(lead, { ok: false, mode: "live" });
-  assert.equal(wasRecapped(after(failure), lead), true);
+
+  test(`counts an answer to the exact summary as a confirmation (${preferredLanguage})`, () => {
+    assert.equal(wasConfirmed([user("Hi"), model(recap), user("Yes")], lead), true);
+    assert.equal(wasConfirmed([user("Send it now")], lead), false);
+    assert.equal(wasConfirmed([user("Hi"), model("What's your name?"), user("Yes")], lead), false);
+    assert.equal(
+      wasConfirmed([user("Hi"), model(recap), user("Wait"), model("Sure."), user("Yes")], lead),
+      false,
+    );
+  });
+
+  test(`any changed detail needs a new summary (${preferredLanguage})`, () => {
+    const changes = {
+      name: "Ana Ruiz",
+      phone: "(512) 555-0199",
+      email: "jose@example.com",
+      zipCode: "78705",
+      serviceType: "system_replacement",
+      urgency: "emergency",
+      homeSize: null,
+    };
+    for (const history of [
+      [user("Hi"), model(recap), user("Yes")],
+      [user("Hi"), model(recap), user("Yes"), model(failure), user("Try again")],
+    ]) {
+      for (const [field, value] of Object.entries(changes)) {
+        assert.equal(wasConfirmed(history, { ...lead, [field]: value }), false, field);
+      }
+    }
+  });
+
+  test(`a retry after failed deliveries keeps the confirmation (${preferredLanguage})`, () => {
+    const once = [user("Hi"), model(recap), user("Yes"), model(failure), user("Try again")];
+    assert.equal(wasConfirmed(once, lead), true);
+    assert.equal(wasConfirmed([...once, model(failure), user("Try again")], lead), true);
+  });
+}
+
+test("only the latest summary counts, and its language doesn't matter", () => {
+  const { lead } = validateLead({ ...LEAD_INPUT, preferredLanguage: "es" });
+  const changed = { ...lead, zipCode: "78705" };
+  const history = [user("Hola"), model(recapLead(lead)), user("Es 78705"), model(recapLead(changed)), user("Sí")];
+  assert.equal(wasConfirmed(history, lead), false);
+  assert.equal(wasConfirmed(history, changed), true);
+  assert.equal(wasConfirmed(history, { ...changed, preferredLanguage: "en" }), true);
+  assert.match(recapLead(lead), /José Muñoz[^]*78704[^]*esta semana[^]*\$220 a \$780/);
 });
 
 test("recognizes a summary left in Spanish", () => {

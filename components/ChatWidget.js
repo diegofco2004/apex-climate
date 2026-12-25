@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { MAX_USER_CHARS } from "@/lib/agent-conversation";
+import { readApiResponse } from "@/lib/api-response";
 import { labelFor, SERVICES } from "@/lib/site";
 import DeliveryBadge from "./DeliveryBadge";
 import InspectorButton from "./InspectorButton";
@@ -26,7 +27,7 @@ async function postChat(messages) {
         leadSubmitted: messages.some((message) => message.delivery?.ok),
       }),
     });
-    return await response.json();
+    return await readApiResponse(response);
   } catch {
     return { error: "We couldn't reach the server. Check your connection or use the quote form." };
   }
