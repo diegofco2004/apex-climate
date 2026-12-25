@@ -15,7 +15,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "HVACBusiness",
   name: COMPANY.name,
-  description: `${COMPANY.description} Fictional business created for a portfolio demo.`,
+  description: COMPANY.description,
   telephone: "+1-512-555-0142",
   address: {
     "@type": "PostalAddress",

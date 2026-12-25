@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { readApiResponse } from "@/lib/api-response";
 import { addEntry } from "@/lib/inspector-store";
 import Inspector from "./Inspector";
 
@@ -49,7 +50,8 @@ async function postLead(values) {
       body: JSON.stringify(values),
     });
     httpStatus = response.status;
-    return { ok: response.ok, httpStatus, ...(await response.json()) };
+    const data = await readApiResponse(response);
+    return { ...data, ok: !data.error, httpStatus };
   } catch {
     return {
       ok: false,

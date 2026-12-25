@@ -7,11 +7,11 @@ export default function TopBar() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 text-sm sm:px-6">
         {/* display: none also hides the unused version from screen readers. */}
         <p className="sm:hidden">
-          Portfolio demo: form → API → webhook. Use made-up details only.
+          Portfolio demo: turns requests into clean leads, automatically. Use made-up details.
         </p>
         <p className="hidden sm:block">
-          Portfolio demo: form → API → webhook. Fictional company, so please don&apos;t enter real
-          personal data.
+          Portfolio demo: a form and AI chat turn requests into clean leads, automatically. Fictional
+          company, so use made-up details.
         </p>
         <div className="flex flex-wrap items-center gap-x-5">
           <SampleLeadButton />
