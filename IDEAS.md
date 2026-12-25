@@ -29,6 +29,11 @@ The feature set of this demo is frozen. These are reasonable next steps that a $
 - **Approach:** Create one ID per request, keep it across retries, and have the receiving automation skip IDs it already has.
 - **When:** Together with stored leads, or once duplicates waste someone's time.
 
+### Repeat requests from the same person
+- **Problem:** Someone can send the same request twice, and each one becomes a separate lead with its own ID. The sample lead button does this on purpose, because it always uses the same made-up details.
+- **Approach:** Look for a recent lead with the same contact details and service. Flag it as a possible duplicate or link the two, but don't reject it, because a second request can be a real one.
+- **When:** Together with stored leads, or once the sales team starts calling the same person twice.
+
 ## Safety and control
 
 ### Check AI replies before showing them

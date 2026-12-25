@@ -10,9 +10,19 @@ The company is fictional. Please use made-up details.
 
 ## Live demo
 
-- **Demo:** _add the Vercel URL here_
-- **Screenshot:** _add an image of the first screen here_
-- **Screenshot:** _add an image of the Integration Inspector here_
+**[apex-climate-seven.vercel.app](https://apex-climate-seven.vercel.app)**
+
+The demo is connected to a real Make scenario that adds each lead to a Google Sheet.
+
+![Home page of the Apex Climate Systems demo, with an illustrated house and a button to send a sample lead](docs/home.jpg)
+
+**The AI assistant takes a request in Spanish**
+
+![AI chat confirming in Spanish that a heating repair request was delivered, with a Live badge](docs/ai-chat.jpg)
+
+**The business receives it as structured data, with the problem summarized in English**
+
+![Integration Inspector showing the same lead as JSON, delivered with HTTP status 200](docs/inspector.jpg)
 
 ## Try it in 60 seconds
 
