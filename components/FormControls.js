@@ -50,7 +50,7 @@ export function RadioCards({ legend, name, options, value, onChange, className }
         {options.map((option) => (
           <label
             key={option.id}
-            className="flex cursor-pointer items-start gap-3 rounded-md border border-slate bg-white px-3 py-2.5 has-checked:border-navy has-checked:bg-navy has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal"
+            className="flex cursor-pointer items-start gap-3 rounded-md border border-slate bg-white px-3 py-2.5 not-has-checked:hover:border-navy not-has-checked:hover:bg-sand not-has-checked:active:bg-line has-checked:border-navy has-checked:bg-navy has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal"
           >
             <input
               type="radio"

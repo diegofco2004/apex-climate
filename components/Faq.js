@@ -1,3 +1,5 @@
+import Reveal from "./Reveal";
+
 const QUESTIONS = [
   {
     question: "How accurate is the online price range?",
@@ -30,20 +32,23 @@ export default function Faq() {
   return (
     <section id="faq" className="border-t border-line">
       <div className="section grid gap-10 lg:grid-cols-[1fr_2fr]">
-        <h2 className="section-title">Questions people ask first</h2>
-        <div className="border-t border-line">
+        <Reveal as="h2" self className="section-title">
+          Questions people ask first
+        </Reveal>
+        <Reveal className="border-t border-line">
           {QUESTIONS.map(({ question, answer }) => (
-            <details key={question} name="faq" className="group border-b border-line">
-              <summary className="flex list-none items-center justify-between gap-4 py-4 text-xl font-bold [&::-webkit-details-marker]:hidden">
+            <details key={question} name="faq" className="faq group border-b border-line">
+              <summary className="flex list-none items-center justify-between gap-4 py-4 text-xl font-bold hover:text-rust [&::-webkit-details-marker]:hidden">
                 {question}
-                <span aria-hidden="true" className="text-2xl text-rust group-open:rotate-45">
-                  +
+                <span aria-hidden="true" className="relative size-4 shrink-0 text-rust">
+                  <span className="absolute inset-x-0 top-1.5 h-0.75 bg-current" />
+                  <span className="faq-bar absolute inset-y-0 left-1.5 w-0.75 bg-current group-open:scale-y-0" />
                 </span>
               </summary>
               <p className="max-w-2xl pb-5 text-slate">{answer}</p>
             </details>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

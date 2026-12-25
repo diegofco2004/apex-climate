@@ -20,7 +20,8 @@ export default function Icon({ name, className = "size-6" }) {
       aria-hidden="true"
       className={className}
     >
-      <path d={PATHS[name]} />
+      {/* pathLength lets CSS draw any of these paths without knowing its real length. */}
+      <path d={PATHS[name]} pathLength="100" />
     </svg>
   );
 }

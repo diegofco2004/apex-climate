@@ -1,5 +1,6 @@
 import { COMPANY } from "@/lib/site";
 import HouseDiagram from "./HouseDiagram";
+import HouseReplay from "./HouseReplay";
 import Icon from "./Icon";
 
 const TRUST_POINTS = [
@@ -40,7 +41,9 @@ export default function Hero() {
             ))}
           </ul>
         </div>
-        <HouseDiagram />
+        <HouseReplay>
+          <HouseDiagram />
+        </HouseReplay>
       </div>
     </section>
   );

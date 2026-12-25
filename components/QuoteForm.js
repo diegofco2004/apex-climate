@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { validateLead } from "@/lib/lead-validation";
 import { estimatePrice, formatRange } from "@/lib/pricing";
@@ -9,12 +9,21 @@ import DeliveryBadge from "./DeliveryBadge";
 import { Field, OptionList, RadioCards } from "./FormControls";
 import InspectorButton from "./InspectorButton";
 import { LAST_STEP, useLead } from "./LeadProvider";
+import SwapLabel from "./SwapLabel";
 
 const STEPS = {
   1: { title: "What do you need?", fields: ["serviceType", "urgency"] },
   2: { title: "About your home", fields: ["zipCode", "homeSize", "message"] },
   3: { title: "How can we reach you?", fields: ["name", "email", "phone"] },
 };
+
+const SUBMIT_LABELS = ["Continue", "Send request", "Sending...", "Try again"];
+
+function submitLabel({ step, sending, result }) {
+  if (step < LAST_STEP) return "Continue";
+  if (sending) return "Sending...";
+  return result?.error ? "Try again" : "Send request";
+}
 
 const hasErrorInStep = (errors, step) => STEPS[step].fields.some((field) => errors[field]);
 
@@ -33,6 +42,12 @@ export default function QuoteForm() {
   } = useLead();
   const formRef = useRef(null);
   const headingRef = useRef(null);
+
+  // Remembers which way the last step change went. There is none on load, so nothing slides then.
+  const [lastMove, setLastMove] = useState({ step, animation: "" });
+  if (lastMove.step !== step) {
+    setLastMove({ step, animation: step > lastMove.step ? "step-forward" : "step-back" });
+  }
 
   // flushSync renders the change first, so the element to focus already exists.
   function goToStep(nextStep) {
@@ -74,7 +89,7 @@ export default function QuoteForm() {
     else formRef.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
   }
 
-  if (result?.ok) return <Confirmation result={result} onStartOver={startOver} />;
+  if (result?.ok) return <Confirmation result={result} takeFocus={!result.isSample} onStartOver={startOver} />;
 
   const fieldProps = (name) => ({
     id: `quote-${name}`,
@@ -90,16 +105,26 @@ export default function QuoteForm() {
       ref={formRef}
       noValidate
       onSubmit={handleSubmit}
-      className="rounded-lg border border-line bg-paper p-5 sm:p-8"
+      // Clips the sideways slide of a new step, so narrow screens never scroll sideways.
+      className="overflow-x-clip rounded-lg border border-line bg-paper p-5 sm:p-8"
     >
       <p className="text-base font-semibold text-teal">
         Step {step} of {LAST_STEP}
       </p>
-      <h3 ref={headingRef} tabIndex={-1} className="mb-6 mt-1 text-2xl font-bold outline-none">
-        {STEPS[step].title}
-      </h3>
+      <div aria-hidden="true" className="mt-2 grid grid-cols-3 gap-1.5">
+        {Object.keys(STEPS).map((key) => (
+          <span key={key} className="h-2 overflow-hidden rounded-full bg-line">
+            <span
+              className={`step-bar block h-full origin-left bg-teal ${Number(key) > step ? "scale-x-0" : ""}`}
+            />
+          </span>
+        ))}
+      </div>
 
-      <div className="space-y-6">
+      <div key={step} className={`space-y-6 ${lastMove.animation}`}>
+        <h3 ref={headingRef} tabIndex={-1} className="mt-4 text-2xl font-bold outline-none">
+          {STEPS[step].title}
+        </h3>
         {step === 1 && (
           <>
             <RadioCards
@@ -186,7 +211,10 @@ export default function QuoteForm() {
         <div role="alert" className="mt-6 rounded-md border-2 border-rust bg-white p-4">
           <p className="font-semibold">{result.error}</p>
           {result.delivery && (
-            <InspectorButton className="mt-1 py-1 font-bold underline underline-offset-4">
+            <InspectorButton
+              leadId={result.delivery.payload.id}
+              className="mt-1 py-1 font-bold text-link"
+            >
               View the failed delivery
             </InspectorButton>
           )}
@@ -204,20 +232,22 @@ export default function QuoteForm() {
             Back
           </button>
         )}
-        <button type="submit" aria-disabled={sending} className="btn-primary grow sm:grow-0">
-          {step < LAST_STEP && "Continue"}
-          {step === LAST_STEP && (sending ? "Sending..." : result?.error ? "Try again" : "Send request")}
+        <button type="submit" aria-disabled={sending} className="btn-primary grow border-2 border-transparent sm:grow-0">
+          <SwapLabel labels={SUBMIT_LABELS} active={submitLabel({ step, sending, result })} />
         </button>
       </div>
     </form>
   );
 }
 
-function Confirmation({ result, onStartOver }) {
+// A sample lead keeps focus on the "Behind the form" panel instead.
+function Confirmation({ result, takeFocus, onStartOver }) {
   const { lead, delivery } = result;
   const headingRef = useRef(null);
 
-  useEffect(() => headingRef.current.focus(), []);
+  useEffect(() => {
+    if (takeFocus) headingRef.current.focus();
+  }, [takeFocus]);
 
   return (
     <div className="rounded-lg border border-line bg-paper p-5 sm:p-8">
@@ -241,7 +271,9 @@ function Confirmation({ result, onStartOver }) {
         </dd>
       </dl>
       <div className="mt-7 flex flex-wrap gap-3">
-        <InspectorButton className="btn-primary">View payload</InspectorButton>
+        <InspectorButton leadId={lead.id} className="btn-primary">
+          View payload
+        </InspectorButton>
         <button type="button" onClick={onStartOver} className="btn-secondary">
           Start a new request
         </button>

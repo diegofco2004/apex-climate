@@ -21,7 +21,7 @@ export default function Footer() {
               {link.label}
             </a>
           ))}
-          <InspectorButton className="py-1.5 underline underline-offset-4 hover:text-amber">
+          <InspectorButton className="py-1.5 text-link hover:text-amber">
             Open Integration Inspector
           </InspectorButton>
         </nav>

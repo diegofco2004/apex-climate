@@ -15,7 +15,7 @@ export default function TopBar() {
         </p>
         <div className="flex flex-wrap items-center gap-x-5">
           <SampleLeadButton />
-          <InspectorButton className="min-h-9 underline underline-offset-4 hover:text-amber">
+          <InspectorButton className="min-h-9 text-link hover:text-amber">
             Integration Inspector
           </InspectorButton>
         </div>

@@ -1,3 +1,5 @@
+import Reveal from "./Reveal";
+
 const TESTIMONIALS = [
   {
     quote:
@@ -18,11 +20,13 @@ const TESTIMONIALS = [
 export default function Testimonials() {
   return (
     <section id="reviews" className="section">
-      <h2 className="section-title">What customers say</h2>
+      <Reveal as="h2" self className="section-title">
+        What customers say
+      </Reveal>
       <p className="mt-3 text-slate">
         Sample content. These quotes were written for this demo and are not real reviews.
       </p>
-      <ul className="mt-10 grid gap-8 lg:grid-cols-3">
+      <Reveal as="ul" className="mt-10 grid gap-8 lg:grid-cols-3">
         {TESTIMONIALS.map(({ quote, author }) => (
           <li key={author}>
             <figure className="border-t-4 border-amber pt-5">
@@ -31,7 +35,7 @@ export default function Testimonials() {
             </figure>
           </li>
         ))}
-      </ul>
+      </Reveal>
     </section>
   );
 }
