@@ -22,7 +22,7 @@ const QUESTIONS = [
   {
     question: "What happens to the details I submit here?",
     answer:
-      "This is a portfolio demo, so please use made-up details. A submission goes to a webhook if one is connected, and a copy stays in this browser tab so you can inspect it.",
+      "This is a portfolio demo, so please use made-up details. A submission goes to a webhook if one is connected, and a copy stays in this browser tab so you can inspect it. Messages to the AI assistant are processed by Google Gemini.",
   },
 ];
 

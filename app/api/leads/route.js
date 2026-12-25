@@ -1,10 +1,14 @@
 import { deliverLead } from "@/lib/lead-delivery";
 import { validateLead } from "@/lib/lead-validation";
+import { rateLimit } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-body";
 
 const MAX_BODY_BYTES = 10_000;
 
 export async function POST(request) {
+  const limited = rateLimit(request);
+  if (limited) return limited;
+
   const body = await readJsonBody(request, MAX_BODY_BYTES);
   if (body.error) {
     return Response.json({ error: body.error }, { status: body.status });

@@ -74,6 +74,30 @@ test("drops server-generated and unknown fields sent by the client", () => {
   assert.equal("estimatedRange" in lead, false);
 });
 
+test("defaults preferredLanguage to English", () => {
+  assert.equal(validateLead(validInput).lead.preferredLanguage, "en");
+  assert.equal(validateLead({ ...validInput, preferredLanguage: "" }).lead.preferredLanguage, "en");
+});
+
+test("accepts Spanish as preferredLanguage and keeps the name as written", () => {
+  const { ok, lead } = validateLead({
+    ...validInput,
+    name: "José Muñoz",
+    preferredLanguage: "es",
+  });
+  assert.equal(ok, true);
+  assert.equal(lead.preferredLanguage, "es");
+  assert.equal(lead.name, "José Muñoz");
+});
+
+test("rejects an unsupported preferredLanguage", () => {
+  for (const preferredLanguage of ["fr", "ES", "Spanish"]) {
+    const { ok, errors } = validateLead({ ...validInput, preferredLanguage });
+    assert.equal(ok, false);
+    assert.deepEqual(Object.keys(errors), ["preferredLanguage"]);
+  }
+});
+
 test("handles input that is not an object", () => {
   for (const input of [null, undefined, "text", 42, []]) {
     assert.equal(validateLead(input).ok, false);

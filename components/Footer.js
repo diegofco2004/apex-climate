@@ -5,7 +5,7 @@ import Logo from "./Logo";
 export default function Footer() {
   return (
     <footer className="on-dark bg-navy text-paper">
-      <div className="mx-auto flex max-w-6xl flex-col justify-between gap-8 px-4 py-12 sm:px-6 md:flex-row">
+      <div className="mx-auto flex max-w-6xl flex-col justify-between gap-8 px-4 pb-28 pt-12 sm:px-6 md:flex-row">
         <div className="max-w-sm">
           <Logo />
           <p className="mt-4 text-base">

@@ -2,7 +2,7 @@ import InspectorButton from "./InspectorButton";
 import QuoteForm from "./QuoteForm";
 
 const PIPELINE = [
-  ["You submit", "The browser posts your answers to /api/leads."],
+  ["You submit", "Use this form or the AI assistant. Both run the same server code."],
   ["The server checks", "It validates every field, then adds the ID, timestamp and price range."],
   ["The webhook gets it", "The lead goes to an automation tool such as Make as JSON."],
   ["You see the proof", "The Inspector shows the status, duration and payload."],
