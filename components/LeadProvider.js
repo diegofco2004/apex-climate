@@ -16,6 +16,7 @@ const EMPTY_VALUES = {
   name: "",
   email: "",
   phone: "",
+  preferredLanguage: "en",
   companyWebsite: "",
 };
 
